@@ -51,7 +51,7 @@ class Bill extends Remote\Model
     /**
      * Get the stem of the API (core.xro) etc.
      *
-     * @return string
+     * @return string|null
      */
     public static function getAPIStem()
     {

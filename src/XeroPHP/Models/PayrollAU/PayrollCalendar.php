@@ -81,7 +81,7 @@ class PayrollCalendar extends Remote\Model
     /**
      * Get the stem of the API (core.xro) etc.
      *
-     * @return string
+     * @return string|null
      */
     public static function getAPIStem()
     {
@@ -117,8 +117,6 @@ class PayrollCalendar extends Remote\Model
             'CalendarType' => [true, self::PROPERTY_TYPE_ENUM, null, false, false],
             'StartDate' => [true, self::PROPERTY_TYPE_DATE, '\\DateTimeInterface', false, false],
             'PaymentDate' => [true, self::PROPERTY_TYPE_DATE, '\\DateTimeInterface', false, false],
-            'UpdatedDateUTC' => [false, self::PROPERTY_TYPE_DATE, '\\DateTimeInterface', false, false],
-            'ReferenceDate' => [false, self::PROPERTY_TYPE_DATE, '\\DateTimeInterface', false, false]
         ];
     }
 
@@ -230,21 +228,5 @@ class PayrollCalendar extends Remote\Model
         $this->_data['PaymentDate'] = $value;
 
         return $this;
-    }
-    
-    /**
-     * return \DateTimeInterface
-     */
-    public function getUpdatedDateUTC()
-    {
-        return $this->_data['UpdatedDateUTC'];
-    }
-    
-    /**
-     * return \DateTimeInterface
-     */
-    public function getReferenceDate()
-    {
-        return $this->_data['ReferenceDate'];
     }
 }

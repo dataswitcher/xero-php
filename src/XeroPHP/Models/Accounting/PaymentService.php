@@ -56,7 +56,7 @@ class PaymentService extends Remote\Model
     /**
      * Get the stem of the API (core.xro) etc
      *
-     * @return string
+     * @return string|null
      */
     public static function getAPIStem()
     {
@@ -184,7 +184,7 @@ class PaymentService extends Remote\Model
 
     /**
      * @param string $value
-     * @return PaymentService
+     * @return Contact
      */
     public function setPaymentServiceUrl($value)
     {
@@ -203,7 +203,7 @@ class PaymentService extends Remote\Model
 
     /**
      * @param string $value
-     * @return PaymentService
+     * @return Contact
      */
     public function setPayNowText($value)
     {

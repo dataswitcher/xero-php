@@ -1,6 +1,6 @@
 <?php
 
-namespace XeroPHP\Tests;
+namespace XeroPHP\tests;
 
 use XeroPHP\Webhook;
 use XeroPHP\Application;

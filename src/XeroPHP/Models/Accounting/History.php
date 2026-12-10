@@ -125,7 +125,7 @@ class History extends Model
     }
 
     /**
-     * @return bool
+     * @return mixed
      */
     public static function isPageable()
     {

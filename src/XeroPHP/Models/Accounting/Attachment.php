@@ -225,7 +225,7 @@ class Attachment extends Model
     }
 
     /**
-     * @return bool
+     * @return mixed
      */
     public static function isPageable()
     {

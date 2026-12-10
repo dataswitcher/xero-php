@@ -4,7 +4,6 @@ namespace XeroPHP\Remote;
 
 use XeroPHP\Helpers;
 use XeroPHP\Application;
-use XeroPHP\Remote\Exception\RateLimitExceededException;
 
 class Request
 {
@@ -19,8 +18,6 @@ class Request
     const CONTENT_TYPE_HTML = 'text/html';
 
     const CONTENT_TYPE_XML = 'text/xml';
-
-    const CONTENT_TYPE_APPLICATION_XML = 'application/xml';
 
     const CONTENT_TYPE_JSON = 'application/json';
 
@@ -73,7 +70,7 @@ class Request
         }
 
         //Default to XML so you get the  xsi:type attribute in the root node.
-        $this->setHeader(self::HEADER_ACCEPT, $app->getConfigOption('xero', 'default_content_type'));
+        $this->setHeader(self::HEADER_ACCEPT, self::CONTENT_TYPE_XML);
 
         $xero_config = $this->app->getConfig('xero');
         if (isset($xero_config['unitdp'])) {
@@ -90,30 +87,59 @@ class Request
         $ch = curl_init();
         curl_setopt_array($ch, $this->app->getConfig('curl'));
 
-        try {
-            $guzzleResponse = $this->app->getTransport()->send($request);
-        } catch (\GuzzleHttp\Exception\BadResponseException $e) {
-            $guzzleResponse = $e->getResponse();
-        }
-        
-        if($guzzleResponse->hasHeader('X-AppMinLimit-Remaining')){
-            $this->app->updateAppRateLimit(
-                $guzzleResponse->getHeader('X-AppMinLimit-Remaining')[0]
-            );
-        }
-        
-        if($guzzleResponse->hasHeader('X-DayLimit-Remaining')){
-            $this->app->updateTenantRateLimits(
-                $guzzleResponse->getHeader('X-DayLimit-Remaining')[0],
-                $guzzleResponse->getHeader('X-MinLimit-Remaining')[0]
-            );
+        curl_setopt($ch, CURLINFO_HEADER_OUT, true);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $this->getMethod());
+
+        if (isset($this->body)) {
+            curl_setopt($ch, CURLOPT_POSTFIELDS, $this->body);
         }
 
-        $this->response = new Response($this,
-            $guzzleResponse->getBody()->getContents(),
-            $guzzleResponse->getStatusCode(),
-            $guzzleResponse->getHeaders()
-        );
+        //build header array.  Don't provide glue so it'll return the array itself.
+        //Maybe could be a but cleaner but nice to reuse code.
+        $header_array = Helpers::flattenAssocArray($this->getHeaders(), '%s: %s');
+        curl_setopt($ch, CURLOPT_HTTPHEADER, $header_array);
+
+        $full_uri = $this->getUrl()->getFullURL();
+        //build parameter array - the only time there's a post body is with the XML,
+        //only escape at this point
+        $query_string = Helpers::flattenAssocArray($this->getParameters(), '%s=%s', '&', true);
+
+        if (strlen($query_string) > 0) {
+            $full_uri .= "?{$query_string}";
+        }
+        curl_setopt($ch, CURLOPT_URL, $full_uri);
+
+        if ($this->method === self::METHOD_POST || $this->method === self::METHOD_PUT) {
+            curl_setopt($ch, CURLOPT_POST, true);
+        }
+
+        $headers = [];
+        curl_setopt($ch, CURLOPT_HEADERFUNCTION, function ($curl, $header) use (&$headers) {
+            $len = strlen($header);
+            if (strpos($header, ':') === false) {
+                return $len;
+            }
+
+            list($name, $value) = explode(':', $header ?? '', 2);
+            $name = strtolower(trim($name));
+            $value = trim($value ?? '');
+            if (! array_key_exists($name, $headers)) {
+                $headers[$name] = [];
+            }
+            $headers[$name][] = $value;
+
+            return $len;
+        });
+
+        $response = curl_exec($ch);
+        $info = curl_getinfo($ch);
+
+        if ($response === false) {
+            throw new Exception('Curl error: ' . curl_error($ch));
+        }
+
+        $this->response = new Response($this, $response, $info, $headers);
         $this->response->parse();
 
         return $this->response;
@@ -151,7 +177,7 @@ class Request
     }
 
     /**
-     * @return \XeroPHP\Remote\Response|null
+     * @return \XeroPHP\Remote\Response
      */
     public function getResponse()
     {

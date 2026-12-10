@@ -51,13 +51,13 @@ class ReimbursementLine extends Remote\Model
      */
     public static function getGUIDProperty()
     {
-        return 'ReimbursementTypeID';
+        return '';
     }
 
     /**
      * Get the stem of the API (core.xro) etc.
      *
-     * @return string
+     * @return string|null
      */
     public static function getAPIStem()
     {
@@ -86,9 +86,9 @@ class ReimbursementLine extends Remote\Model
     public static function getProperties()
     {
         return [
-            'ReimbursementTypeID' => [false, self::PROPERTY_TYPE_GUID, null, false, false],
+            'ReimbursementTypeID' => [false, self::PROPERTY_TYPE_STRING, null, false, false],
             'Description' => [false, self::PROPERTY_TYPE_STRING, null, false, false],
-            'Amount' => [false, self::PROPERTY_TYPE_FLOAT, null, false, false],
+            'Amount' => [false, self::PROPERTY_TYPE_FLOAT, null, true, false],
         ];
     }
 

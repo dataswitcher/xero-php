@@ -7,15 +7,15 @@ use XeroPHP\Remote;
 class TrackingCategory extends Remote\Model
 {
     /**
-     * Employee Groups tracking category
+     * Xero tracking category identifier. e.g c56b19ef-75bf-45e8-98a4-e699a96609f7.
      *
-     * @property EmployeeGroup employeeGroups
+     * @property string TrackingCategoryID
      */
 
     /**
-     * Timesheet Categories tracking category
+     * Name of tracking category.
      *
-     * @property TimesheetCategory timesheetCategories
+     * @property string TrackingCategoryName
      */
 
     /**
@@ -39,18 +39,19 @@ class TrackingCategory extends Remote\Model
     }
 
     /**
-     * Get the guid property. This model doesn't have one.
+     * Get the guid property.
      *
      * @return string
      */
-    public static function getGUIDProperty() {
-        return '';
+    public static function getGUIDProperty()
+    {
+        return 'TrackingCategoryID';
     }
 
     /**
      * Get the stem of the API (core.xro) etc.
      *
-     * @return string
+     * @return string|null
      */
     public static function getAPIStem()
     {
@@ -63,7 +64,6 @@ class TrackingCategory extends Remote\Model
     public static function getSupportedMethods()
     {
         return [
-            Remote\Request::METHOD_GET
         ];
     }
 
@@ -80,8 +80,8 @@ class TrackingCategory extends Remote\Model
     public static function getProperties()
     {
         return [
-            'EmployeeGroups' => [false, self::PROPERTY_TYPE_OBJECT, 'PayrollAU\\Setting\\EmployeeGroup', false, false],
-            'TimesheetCategories' => [false, self::PROPERTY_TYPE_OBJECT, 'PayrollAU\\Setting\\TimesheetCategory', false, false],
+            'TrackingCategoryID' => [false, self::PROPERTY_TYPE_STRING, null, false, false],
+            'TrackingCategoryName' => [false, self::PROPERTY_TYPE_STRING, null, false, false],
         ];
     }
 
@@ -93,17 +93,42 @@ class TrackingCategory extends Remote\Model
     /**
      * @return string
      */
-    public function getEmployeeGroups()
+    public function getTrackingCategoryID()
     {
-        return $this->_data['EmployeeGroups'];
+        return $this->_data['TrackingCategoryID'];
+    }
+
+    /**
+     * @param string $value
+     *
+     * @return TrackingCategory
+     */
+    public function setTrackingCategoryID($value)
+    {
+        $this->propertyUpdated('TrackingCategoryID', $value);
+        $this->_data['TrackingCategoryID'] = $value;
+
+        return $this;
     }
 
     /**
      * @return string
      */
-    public function getTimesheetCategories()
+    public function getTrackingCategoryName()
     {
-        return $this->_data['TimesheetCategories'];
+        return $this->_data['TrackingCategoryName'];
     }
 
+    /**
+     * @param string $value
+     *
+     * @return TrackingCategory
+     */
+    public function setTrackingCategoryName($value)
+    {
+        $this->propertyUpdated('TrackingCategoryName', $value);
+        $this->_data['TrackingCategoryName'] = $value;
+
+        return $this;
+    }
 }
