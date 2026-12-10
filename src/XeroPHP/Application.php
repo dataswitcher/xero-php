@@ -12,32 +12,13 @@ abstract class Application
 {
     protected static $_config_defaults = [
         'xero' => [
-            'site' => 'https://api.xero.com',
             'base_url' => 'https://api.xero.com',
+            'default_content_type' => Request::CONTENT_TYPE_XML,
             'core_version' => '2.0',
             'payroll_version' => '1.0',
             'file_version' => '1.0',
-            'model_namespace' => '\\XeroPHP\\Models',
-        ],
-        //OAuth config
-        'oauth' => [
-            'signature_method' => Client::SIGNATURE_RSA_SHA1,
-            'signature_location' => Client::SIGN_LOCATION_HEADER,
-            'authorize_url' => 'https://api.xero.com/oauth/Authorize',
-            'request_token_path' => 'oauth/RequestToken',
-            'access_token_path' => 'oauth/AccessToken',
-        ],
-        'curl' => [
-            CURLOPT_USERAGENT => 'XeroPHP',
-            CURLOPT_CONNECTTIMEOUT => 30,
-            CURLOPT_TIMEOUT => 60,
-            CURLOPT_SSL_VERIFYPEER => 2,
-            CURLOPT_SSL_VERIFYHOST => 2,
-            CURLOPT_FOLLOWLOCATION => false,
-            CURLOPT_PROXY => false,
-            CURLOPT_PROXYUSERPWD => false,
-            CURLOPT_ENCODING => '',
-        ],
+            'practice_manager_version' => '3.0'
+        ]
     ];
 
     /**
@@ -45,25 +26,38 @@ abstract class Application
      */
     protected $config;
 
+    private $lastApiCall = null;
+    private $appMinLimitRemining = null;
+    private $tenantDayLimitRemining = null;
+    private $tenantMinLimitRemining = null;
+
     /**
      * @var Client
      */
     protected $oauth_client;
 
     /**
-     * @var array
+     * @param $token
+     * @param $tenantId
+     * $param $constructClient
      */
-    protected static $_type_config_defaults = [];
-
-    /**
-     * @param array $config
-     */
-    public function __construct(array $config)
+    public function __construct($token, $tenantId, ?bool $constructClient = true)
     {
         //better here for overriding
         $this->setConfig($config);
 
-        $this->oauth_client = new Client($this->config['oauth']);
+        if($constructClient){
+            //Not sure if this is necessary, but it's one less thing to have to create outside the instance.
+            $transport = new Client([
+                'headers' => [
+                    'User-Agent' => sprintf(static::USER_AGENT_STRING, Helpers::getPackageVersion()),
+                    'Authorization' => sprintf('Bearer %s', $token),
+                    'Xero-tenant-id' => $tenantId,
+                ]
+            ]);
+    
+            $this->transport = $transport;
+        }
     }
 
     /**
@@ -235,7 +229,7 @@ abstract class Application
      * @throws Exception
      * @throws Remote\Exception\NotFoundException
      *
-     * @return Collection
+     * @return Collection|array
      */
     public function loadByGUIDs($model, $guids)
     {
@@ -464,5 +458,52 @@ abstract class Application
         }
 
         return $object;
+    }
+
+    public function updateAppRateLimit(int $appMinLimitRemining)
+    {
+        $this->lastApiCall = time();
+        $this->appMinLimitRemining = $appMinLimitRemining;
+        return $this;
+    }
+
+    public function updateTenantRateLimits(int $tenantDayLimitRemining, int $tenantMinLimitRemining)
+    {
+        $this->lastApiCall = time();
+        $this->tenantDayLimitRemining = $tenantDayLimitRemining;
+        $this->tenantMinLimitRemining = $tenantMinLimitRemining;
+        return $this;
+    }
+
+    /**
+     * @return int|null Timestamp of last API call.
+     */
+    public function getLastApiCall(): ?int
+    {
+        return $this->lastApiCall;
+    }
+
+    /**
+     * @return int|null Application call limit remaining across all tenants.
+     */
+    public function getAppMinLimitRemining(): ?int
+    {
+        return $this->appMinLimitRemining;
+    }
+
+    /**
+     * @return int|null Tenant daily call limit remaining
+     */
+    public function getTenantDayLimitRemining(): ?int
+    {
+        return $this->tenantDayLimitRemining;
+    }
+
+    /**
+     * @return int|null Tenant minute call limit remaining
+     */
+    public function getTenantMinLimitRemining(): ?int
+    {
+        return $this->tenantMinLimitRemining;
     }
 }
