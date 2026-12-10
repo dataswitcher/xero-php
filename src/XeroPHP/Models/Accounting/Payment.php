@@ -58,6 +58,12 @@ class Payment extends Remote\Model
     /**
      * An optional description to appear on a payee bank statement when Payment is a child of BatchPayment.
      *
+     * @property string BatchPayment
+     */
+
+    /**
+     * An optional description to appear on a payee bank statement when Payment is a child of BatchPayment.
+     *
      * @property string Details
      */
 
